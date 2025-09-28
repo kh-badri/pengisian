@@ -16,7 +16,7 @@ class App extends BaseConfig
      *
      * E.g., http://example.com/
      */
-    public string $baseURL = 'http://localhost/pengisian/';
+    public string $baseURL = 'https://pengisian.ri2.tech/';
 
 
     /**

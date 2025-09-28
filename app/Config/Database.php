@@ -27,9 +27,9 @@ class Database extends Config
     public array $default = [
         'DSN'          => '',
         'hostname'     => 'localhost',
-        'username'     => 'root',
-        'password'     => '',
-        'database'     => 'pengisian_db',
+        'username'     => 'inmeeton_pengisian',
+        'password'     => 'Una@2025',
+        'database'     => 'inmeeton_pengisian_db',
         'DBDriver'     => 'MySQLi',
         'DBPrefix'     => '',
         'pConnect'     => false,
