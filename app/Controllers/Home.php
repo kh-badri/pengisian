@@ -8,29 +8,31 @@ class Home extends BaseController
     {
         $db = \Config\Database::connect();
 
-        // Mengambil data untuk grafik distribusi lokasi
-        $lokasiData = $db->table('kriteria')
-            ->select('nilai, COUNT(transaksi_properti.id_kriteria) as jumlah')
-            ->join('transaksi_properti', 'kriteria.id = transaksi_properti.id_kriteria')
-            ->where('kategori', 'Lokasi')
-            ->groupBy('nilai')
-            ->orderBy('jumlah', 'DESC')
-            ->get()->getResultArray();
+        // 1. Menghitung total sesi pengisian
+        $totalSesi = $db->table('dataset_charging')->countAllResults();
 
-        // Format data agar bisa dibaca oleh Chart.js
-        $chartLabels = [];
-        $chartData = [];
-        foreach ($lokasiData as $row) {
-            $chartLabels[] = $row['nilai'];
-            $chartData[] = $row['jumlah'];
-        }
+        // 2. Menghitung total analisis yang tersimpan
+        $totalAnalisis = $db->table('history_analisis')->countAllResults();
+
+        // 3. Menghitung durasi pengisian rata-rata
+        $avgDurationQuery = $db->table('dataset_charging')->selectAvg('durasi_pengisian', 'avg_duration')->get();
+        $avgDuration = $avgDurationQuery->getRow()->avg_duration ?? 0;
+
+        // 4. Mencari lokasi terpopuler
+        $popularLocationQuery = $db->table('dataset_charging')
+            ->select('lokasi_pengisian, COUNT(lokasi_pengisian) as total')
+            ->groupBy('lokasi_pengisian')
+            ->orderBy('total', 'DESC')
+            ->limit(1)
+            ->get();
+        $popularLocation = $popularLocationQuery->getRow() ? $popularLocationQuery->getRow()->lokasi_pengisian : 'N/A';
 
         $data = [
-            'active_menu' => 'home',
-            'total_properti' => $db->table('properti')->countAllResults(),
-            'total_kriteria' => $db->table('kriteria')->countAllResults(),
-            'chart_labels' => json_encode($chartLabels), // Kirim sebagai JSON
-            'chart_data' => json_encode($chartData),     // Kirim sebagai JSON
+            'title'             => 'Dashboard',
+            'total_sesi'        => $totalSesi,
+            'total_analisis'    => $totalAnalisis,
+            'avg_duration'      => round($avgDuration, 1),
+            'popular_location'  => $popularLocation,
         ];
 
         return view('home/index', $data);

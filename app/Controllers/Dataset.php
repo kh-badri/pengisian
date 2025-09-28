@@ -2,118 +2,104 @@
 
 namespace App\Controllers;
 
-use App\Models\PropertiModel;
+use App\Models\DatasetModel;
+use CodeIgniter\Controller;
 
 class Dataset extends BaseController
 {
-    // Fungsi ini HANYA untuk menampilkan halaman
+    /**
+     * Menampilkan halaman utama dataset dan semua data yang ada.
+     */
     public function index()
     {
+        $datasetModel = new DatasetModel();
+
         $data = [
-            'active_menu' => 'dataset'
+            'title'     => 'Manajemen Dataset',
+            'datasets'  => $datasetModel->orderBy('waktu_pengisian', 'ASC')->findAll(), // Diubah ke ASC
+            'session'   => session() // Kirim session ke view untuk notifikasi
         ];
-
-        $propertiModel = new PropertiModel();
-        $data['properti'] = $propertiModel->getPropertiWithKriteria();
-
-        // Mengambil pesan flash dari session jika ada (setelah proses upload)
-        $data['success'] = session()->getFlashdata('success');
-        $data['error'] = session()->getFlashdata('error');
 
         return view('dataset/index', $data);
     }
 
-    // Fungsi ini HANYA untuk memproses file upload
-    public function upload()
+    /**
+     * Memproses file CSV yang diunggah dan menyimpannya ke database.
+     * Versi ini membaca header kolom agar lebih fleksibel dan akurat.
+     */
+    public function import()
     {
-        // 1. Validasi file yang diupload
-        $file = $this->request->getFile('dataset_csv');
+        // 1. Validasi file
+        $file = $this->request->getFile('csv_file');
         if (!$file->isValid() || $file->getExtension() !== 'csv') {
             return redirect()->to('/dataset')->with('error', 'File tidak valid! Harap unggah file dengan format .csv');
         }
 
-        // Buka file CSV untuk dibaca
-        $handle = fopen($file->getTempName(), "r");
+        $csvFile = fopen($file->getRealPath(), "r");
 
-        // Lewati baris header
-        fgetcsv($handle, 1000, ",");
+        // 2. Baca baris header untuk mendapatkan nama kolom
+        $header = fgetcsv($csvFile);
+        if ($header === false) {
+            return redirect()->to('/dataset')->with('error', 'File CSV kosong atau tidak bisa dibaca.');
+        }
 
-        // Dapatkan koneksi database
-        $db = \Config\Database::connect();
-        $kriteriaModel = new \App\Models\KriteriaModel(); // Kita butuh model ini
+        // 3. Peta final antara nama kolom di CSV dan nama kolom di database
+        //    (CSV_Header => DB_Column)
+        $columnMap = [
+            'waktu_pengisian'   => 'waktu_pengisian',
+            'durasi_pengisian'  => 'durasi_pengisian',
+            'tingkat_pengisian' => 'tingkat_pengisian',
+            'lokasi_pengisian'  => 'lokasi_pengisian'
+        ];
 
-        $db->transStart(); // Mulai transaksi untuk memastikan semua data masuk atau tidak sama sekali
+        $dataToInsert = [];
 
-        // 2. Baca file baris per baris
-        while (($row = fgetcsv($handle, 1000, ",")) !== FALSE) {
-            // Asumsi urutan kolom di CSV:
-            // 0: Lokasi, 1: Jenis_Tanah, 2: Jenis_Properti, 3: Luas_Tanah, 4: Jarak_Ke_Pusat, 5: Fasilitas_Sekitar
-            $nama_properti_baru = "Properti " . ($db->table('properti')->countAllResults() + 1);
+        // 4. Baca sisa baris data
+        while (($row = fgetcsv($csvFile, 2000, ",")) !== FALSE) {
+            // Gabungkan header dengan baris data menjadi array asosiatif
+            $assocRow = array_combine($header, $row);
 
-            // 3. Masukkan ke tabel `properti` dan dapatkan ID-nya
-            $db->table('properti')->insert(['nama_properti' => $nama_properti_baru]);
-            $propertiId = $db->insertID();
-
-            // 4. Proses setiap atribut (6 kolom)
-            $kategori = ['Lokasi', 'Jenis_Tanah', 'Jenis_Properti', 'Luas_Tanah', 'Jarak_Ke_Pusat_Kota', 'Fasilitas_Sekitar'];
-            for ($i = 0; $i < count($kategori); $i++) {
-                $nilai = $row[$i];
-
-                // Cari ID kriteria di tabel `kriteria`
-                $kriteria = $db->table('kriteria')->where(['kategori' => $kategori[$i], 'nilai' => $nilai])->get()->getRow();
-
-                if ($kriteria) {
-                    $kriteriaId = $kriteria->id;
-                } else {
-                    // Jika tidak ada, buat baru dan dapatkan ID-nya
-                    $db->table('kriteria')->insert(['kategori' => $kategori[$i], 'nilai' => $nilai]);
-                    $kriteriaId = $db->insertID();
+            $insertRow = [];
+            // Petakan data dari CSV ke array untuk database
+            foreach ($columnMap as $csvKey => $dbKey) {
+                // Pastikan kolom dari peta ada di file CSV yang diupload
+                if (isset($assocRow[$csvKey])) {
+                    // Khusus untuk kolom waktu, format ke datetime SQL
+                    if ($dbKey === 'waktu_pengisian') {
+                        $insertRow[$dbKey] = date('Y-m-d H:i:s', strtotime($assocRow[$csvKey]));
+                    } else {
+                        $insertRow[$dbKey] = $assocRow[$csvKey];
+                    }
                 }
+            }
 
-                // 5. Masukkan ke tabel `transaksi_properti`
-                $db->table('transaksi_properti')->insert([
-                    'id_properti' => $propertiId,
-                    'id_kriteria' => $kriteriaId
-                ]);
+            // Tambahkan ke array batch jika data valid
+            if (!empty($insertRow)) {
+                $dataToInsert[] = $insertRow;
             }
         }
+        fclose($csvFile);
 
-        fclose($handle);
-        $db->transComplete(); // Selesaikan transaksi
-
-        if ($db->transStatus() === FALSE) {
-            return redirect()->to('/dataset')->with('error', 'Gagal mengimpor dataset ke database.');
+        // 5. Insert data secara batch ke database
+        if (!empty($dataToInsert)) {
+            $datasetModel = new DatasetModel();
+            $datasetModel->insertBatch($dataToInsert);
+            return redirect()->to('/dataset')->with('success', count($dataToInsert) . ' baris data berhasil diimpor!');
         } else {
-            return redirect()->to('/dataset')->with('success', 'Dataset berhasil diimpor!');
+            return redirect()->to('/dataset')->with('error', 'Tidak ada data yang valid untuk diimpor dari file CSV.');
         }
     }
+
+    /**
+     * Menghapus semua data dari tabel dataset.
+     */
     public function hapusSemua()
     {
-        $db = \Config\Database::connect();
+        $datasetModel = new DatasetModel();
 
-        // 1. Matikan sementara pemeriksaan foreign key
-        $db->query('SET FOREIGN_KEY_CHECKS = 0');
+        // Menggunakan query builder untuk truncate (menghapus semua data)
+        $datasetModel->truncate();
 
-        // 2. Mulai transaksi database
-        $db->transStart();
-
-        // 3. Lakukan proses truncate pada setiap tabel
-        $db->table('transaksi_properti')->truncate();
-        $db->table('properti')->truncate();
-        $db->table('kriteria')->truncate();
-
-        // 4. Selesaikan transaksi
-        $db->transComplete();
-
-        // 5. Aktifkan kembali pemeriksaan foreign key setelah selesai
-        $db->query('SET FOREIGN_KEY_CHECKS = 1');
-
-        if ($db->transStatus() === false) {
-            // Jika terjadi error, kirim pesan gagal
-            return redirect()->to(site_url('dataset'))->with('error', 'Gagal menghapus dataset.');
-        } else {
-            // Jika berhasil, kirim pesan sukses
-            return redirect()->to(site_url('dataset'))->with('success', 'Seluruh dataset berhasil dihapus.');
-        }
+        return redirect()->to('/dataset')->with('success', 'Seluruh data dalam dataset berhasil dihapus.');
     }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "apriori",
+  "name": "pengisian",
   "version": "1.0.0",
   "description": "CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.\r More information can be found at the [official site](https://codeigniter.com).",
   "main": "index.js",
@@ -7,6 +7,7 @@
     "test": "tests"
   },
   "scripts": {
+     "dev": "npx tailwindcss -i ./app/Views/css/input.css -o ./public/css/style.css --watch",
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "node ./node_modules/tailwindcss/lib/cli.js -i ./resources/css/input.css -o ./css/style.css --watch"
   },

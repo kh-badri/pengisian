@@ -1,94 +1,69 @@
 <?= $this->extend('layout/layout'); ?>
+
 <?= $this->section('content'); ?>
+<div class="w-full bg-gradient-to-br from-cyan-50 to-sky-200 min-h-screen p-4 sm:p-6 lg:p-8">
+    <div class="max-w-7xl mx-auto">
 
-<div class="container mx-auto p-6 lg:p-8">
-    <div class="mb-6 pb-4 border-b">
-        <h1 class="text-3xl font-bold text-gray-800">Riwayat Analisis</h1>
-        <p class="text-gray-600">Berikut adalah daftar hasil analisis yang telah Anda simpan.</p>
-    </div>
-
-    <?php if (session()->getFlashdata('success')): ?>
-        <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4" role="alert">
-            <p><?= session()->getFlashdata('success') ?></p>
+        <div class="mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-sky-600 to-cyan-500 bg-clip-text text-transparent pb-2">
+                Riwayat Analisis
+            </h1>
+            <p class="text-gray-600">
+                Lihat kembali semua hasil analisis clustering yang pernah Anda simpan.
+            </p>
         </div>
-    <?php endif; ?>
 
-    <?php if (empty($history)): ?>
-        <div class="text-center py-10 bg-white rounded-lg shadow-md">
-            <i class="fa-solid fa-folder-open text-4xl text-gray-400 mb-3"></i>
-            <p class="text-gray-500">Belum ada riwayat analisis yang disimpan.</p>
-        </div>
-    <?php else: ?>
+        <?php if ($session->getFlashdata('success')) : ?>
+            <div class="flex items-center bg-green-100 text-green-800 p-4 mb-6 rounded-lg shadow-sm border border-green-200" role="alert">
+                <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                </svg>
+                <div><span class="font-bold">Berhasil!</span> <?= $session->getFlashdata('success'); ?></div>
+            </div>
+        <?php endif; ?>
+
         <div class="space-y-6">
-            <?php foreach ($history as $item): ?>
-                <?php $rules = json_decode($item['hasil_analisis'], true); ?>
-                <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
-                    <div class="p-6">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <p class="text-sm text-gray-500">
-                                    Analisis pada: <?= date('d M Y, H:i', strtotime($item['tanggal_analisis'])) ?>
-                                </p>
-                                <p class="text-xl font-bold text-gray-800 mt-1">
-                                    Menemukan <span class="text-green-600"><?= esc($item['jumlah_aturan']) ?> Aturan</span>
-                                </p>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="toggleDetails(<?= $item['id'] ?>)" class="px-4 py-2 text-sm bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition">
-                                    Lihat Detail
-                                </button>
-                                <form action="<?= site_url('history/delete/' . $item['id']) ?>" method="post" onsubmit="return confirm('Apakah Anda yakin ingin menghapus history ini?');">
-                                    <?= csrf_field() ?>
-                                    <button type="submit" class="px-4 py-2 bg-red-100 text-red-700 font-semibold rounded-lg hover:bg-red-200 transition">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                        <div class="text-sm text-gray-600 mt-4 pt-4 border-t">
-                            Parameter:
-                            <span class="font-semibold">Support:</span> <?= esc($item['min_support']) ?>% |
-                            <span class="font-semibold">Confidence:</span> <?= esc($item['min_confidence']) ?>% |
-                            <span class="font-semibold">Lift:</span> <?= esc($item['min_lift']) ?>
-                        </div>
-                    </div>
-
-                    <div id="details-<?= $item['id'] ?>" class="hidden bg-gray-50 p-6 border-t">
-                        <h3 class="font-bold mb-2">Detail Aturan Ditemukan:</h3>
-                        <table class="min-w-full text-sm">
-                            <thead>
-                                <tr class="border-b">
-                                    <th class="py-2 px-2 text-left font-semibold">Aturan</th>
-                                    <th class="py-2 px-2 text-center font-semibold">Support</th>
-                                    <th class="py-2 px-2 text-center font-semibold">Confidence</th>
-                                    <th class="py-2 px-2 text-center font-semibold">Lift</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($rules as $rule): ?>
-                                    <tr class="border-b">
-                                        <td class="py-2 px-2">
-                                            <b>JIKA</b> {<?= implode(', ', $rule['antecedent']) ?>} <b>MAKA</b> {<?= implode(', ', $rule['consequent']) ?>}
-                                        </td>
-                                        <td class="py-2 px-2 text-center"><?= number_format($rule['support'] * 100, 2) ?>%</td>
-                                        <td class="py-2 px-2 text-center"><?= number_format($rule['confidence'] * 100, 2) ?>%</td>
-                                        <td class="py-2 px-2 text-center font-bold"><?= number_format($rule['lift'], 2) ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
+            <?php if (empty($history)) : ?>
+                <div class="text-center bg-white p-12 rounded-xl shadow-md">
+                    <p class="text-gray-500">Belum ada riwayat analisis yang tersimpan.</p>
                 </div>
-            <?php endforeach; ?>
+            <?php else : ?>
+                <?php foreach ($history as $item) : ?>
+                    <div class="bg-white p-5 rounded-xl shadow-lg border border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div class="flex items-center">
+                            <div class="bg-sky-100 text-sky-600 p-4 rounded-lg mr-5">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Analisis #<?= $item['id'] ?></p>
+                                <p class="font-bold text-lg text-gray-800">
+                                    <?= date('d F Y, H:i', strtotime($item['tanggal_analisis'])) ?>
+                                </p>
+                                <p class="text-sm text-gray-600 mt-1">
+                                    Cluster: <span class="font-semibold"><?= $item['jumlah_cluster'] ?></span> |
+                                    Data: <span class="font-semibold"><?= $item['jumlah_data'] ?> baris</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a href="<?= base_url('history/' . $item['id']) ?>" class="bg-amber-400 text-slate-900 font-bold py-2 px-5 rounded-lg hover:bg-amber-500 transition shadow">
+                                Lihat Detail
+                            </a>
+                            <form action="<?= base_url('history/delete/' . $item['id']) ?>" method="post" onsubmit="return confirm('Anda yakin ingin menghapus riwayat ini?');">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="bg-red-100 text-red-600 p-2 rounded-lg hover:bg-red-200 hover:text-red-800 transition">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
-    <?php endif; ?>
+    </div>
 </div>
-
-<script>
-    function toggleDetails(id) {
-        const details = document.getElementById('details-' + id);
-        details.classList.toggle('hidden');
-    }
-</script>
-
 <?= $this->endSection(); ?>

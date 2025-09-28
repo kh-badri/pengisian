@@ -1,42 +1,43 @@
 <?= $this->extend('layout/layout'); ?>
+
 <?= $this->section('content'); ?>
+<div class="w-full bg-gradient-to-br from-cyan-50 to-sky-200 min-h-screen p-4 sm:p-6 lg:p-8">
+    <div class="max-w-4xl mx-auto">
 
-<div class="container mx-auto p-6 lg:p-8">
-    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
-        <h1 class="text-3xl font-bold text-gray-800 mb-2">Analisis Apriori</h1>
-        <p class="text-gray-600 mb-6">Masukkan parameter untuk menemukan aturan asosiasi pada dataset.</p>
+        <div class="mb-8 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-sky-600 to-cyan-500 bg-clip-text text-transparent pb-2">
+                Analisis Pola Pengisian
+            </h1>
+            <p class="text-gray-600">
+                Gunakan metode K-Means Clustering untuk menemukan pola tersembunyi dari data pengisian.
+            </p>
+        </div>
 
-
-        <form action="<?= site_url('analisis/proses') ?>" method="post">
-            <?= csrf_field() ?>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
+        <?php if (session()->getFlashdata('error')) : ?>
+            <div class="flex items-center bg-red-100 text-red-800 p-4 mb-6 rounded-lg shadow-sm border border-red-200" role="alert">
+                <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+                </svg>
                 <div>
-                    <label for="min_support" class="block mb-2 text-sm font-medium text-gray-700">Minimum Support (%)</label>
-                    <input type="number" name="min_support" id="min_support" value="10" step="1" min="1" max="100" class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 transition" required>
-                    <p class="mt-1 text-xs text-gray-500">Ambang batas frekuensi.</p>
-                </div>
-
-                <div>
-                    <label for="min_confidence" class="block mb-2 text-sm font-medium text-gray-700">Minimum Confidence (%)</label>
-                    <input type="number" name="min_confidence" id="min_confidence" value="60" step="1" min="1" max="100" class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 transition" required>
-                    <p class="mt-1 text-xs text-gray-500">Tingkat kepercayaan aturan.</p>
-                </div>
-
-                <div>
-                    <label for="min_lift" class="block mb-2 text-sm font-medium text-gray-700">Minimum Lift Ratio</label>
-                    <input type="number" name="min_lift" id="min_lift" value="1.2" step="0.1" min="0" class="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 transition" required>
-                    <p class="mt-1 text-xs text-gray-500">Kekuatan hubungan ( > 1 lebih baik).</p>
+                    <span class="font-bold">Gagal!</span> <?= session()->getFlashdata('error'); ?>
                 </div>
             </div>
+        <?php endif; ?>
 
-            <div class="mt-8 text-right">
-                <button type="submit" class="px-8 py-3 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5">
-                    Proses Analisis
+        <div class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
+            <form action="<?= base_url('analisis/proses') ?>" method="post">
+                <?= csrf_field() ?>
+                <div class="mb-6">
+                    <label for="jumlah_cluster" class="block mb-2 text-lg font-medium text-sky-800">Tentukan Jumlah Cluster (K)</label>
+                    <p class="text-sm text-gray-500 mb-3">Jumlah cluster akan menentukan berapa banyak kelompok pola yang ingin Anda temukan. Angka 3 atau 4 biasanya merupakan awal yang baik.</p>
+                    <input type="number" id="jumlah_cluster" name="jumlah_cluster" class="bg-sky-50 border border-sky-300 text-gray-900 text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 block w-full p-3" placeholder="Contoh: 3" required min="2" value="3">
+                </div>
+                <button type="submit" class="w-full text-center bg-amber-400 text-slate-900 font-bold py-3 px-6 rounded-lg hover:bg-amber-500 transition duration-300 shadow-md transform hover:scale-105">
+                    🚀 Lakukan Analisis
                 </button>
-            </div>
-        </form>
+            </form>
+        </div>
+
     </div>
 </div>
-
 <?= $this->endSection(); ?>

@@ -1,102 +1,141 @@
-<?= $this->extend('layout/layout'); ?>
+<?= $this->extend('layout/layout'); // Sesuaikan dengan layout utama Anda 
+?>
+
 <?= $this->section('content'); ?>
 
-<div class="container mx-auto p-6 lg:p-8">
-    <div class="bg-white p-6 rounded-xl shadow-lg mb-8 border border-gray-200">
-        <h2 class="text-2xl font-bold text-gray-800 mb-4">Import Dataset</h2>
+<div class="w-full bg-gradient-to-br from-cyan-50 to-sky-200 min-h-screen p-4 sm:p-6 lg:p-8">
+    <div class="max-w-7xl mx-auto">
 
-        <?php if (session()->getFlashdata('success')): ?>
-            <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4" role="alert">
-                <p class="font-bold">Berhasil</p>
-                <p><?= session()->getFlashdata('success') ?></p>
+        <div class="mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-sky-600 to-cyan-500 bg-clip-text text-transparent pb-2">
+                Dataset Pengisian Kendaraan Listrik
+            </h1>
+            <p class="text-gray-600">
+                Impor dan kelola data Anda untuk dianalisis lebih lanjut.
+            </p>
+        </div>
+
+        <?php if ($session->getFlashdata('success')) : ?>
+            <div class="flex items-center bg-green-100 text-green-800 p-4 mb-6 rounded-lg shadow-sm border border-green-200" role="alert">
+                <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                </svg>
+                <div>
+                    <span class="font-bold">Berhasil!</span> <?= $session->getFlashdata('success'); ?>
+                </div>
             </div>
         <?php endif; ?>
-        <?php if (session()->getFlashdata('error')): ?>
-            <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4" role="alert">
-                <p class="font-bold">Gagal</p>
-                <p><?= session()->getFlashdata('error') ?></p>
+        <?php if ($session->getFlashdata('error')) : ?>
+            <div class="flex items-center bg-red-100 text-red-800 p-4 mb-6 rounded-lg shadow-sm border border-red-200" role="alert">
+                <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+                </svg>
+                <div>
+                    <span class="font-bold">Gagal!</span> <?= $session->getFlashdata('error'); ?>
+                </div>
             </div>
         <?php endif; ?>
 
-        <form action="<?= site_url('dataset/upload') ?>" method="post" enctype="multipart/form-data">
-            <?= csrf_field() ?>
-            <label class="block mb-2 text-sm font-medium text-gray-700" for="custom_file_upload">Upload file (format .csv)</label>
-            <div class="flex items-center">
-                <input type="file" id="dataset_csv" name="dataset_csv" class="hidden" accept=".csv" required>
-                <button type="button" id="custom_file_upload" class="px-6 py-2.5 bg-green-600 text-white font-semibold rounded-l-lg hover:bg-green-700 transition duration-300 shadow-md transform hover:-translate-y-0.5">
-                    Pilih File
-                </button>
-                <span id="file_name_display" class="px-4 py-2.5 bg-gray-50 border border-gray-300 text-gray-700 text-sm rounded-r-lg flex-grow truncate">Tidak ada file dipilih</span>
-                <button type="submit" class="ml-4 px-6 py-2.5 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5">
-                    Import
-                </button>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <div class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-xl shadow-lg h-full border border-gray-100 flex flex-col">
+                    <div class="flex-grow">
+                        <h2 class="text-xl font-semibold text-sky-800 mb-2">📥 Import Dataset</h2>
+                        <p class="text-gray-500 text-sm mb-4">
+                            Pastikan header kolom di file CSV Anda adalah: <br>
+                            <code class="text-xs bg-gray-100 p-1 rounded-md">waktu_pengisian, durasi_pengisian, tingkat_pengisian, lokasi_pengisian</code>
+                        </p>
+
+                        <form action="<?= base_url('dataset/import') ?>" method="post" enctype="multipart/form-data">
+                            <?= csrf_field(); ?>
+
+                            <div class="mt-4">
+                                <label for="csv_file" class="flex flex-col items-center justify-center w-full h-48 border-2 border-sky-300 border-dashed rounded-lg cursor-pointer bg-sky-50 hover:bg-sky-100 transition">
+                                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                        <svg class="w-10 h-10 mb-3 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                        </svg>
+                                        <p class="mb-2 text-sm text-sky-700"><span class="font-semibold">Klik untuk memilih</span> atau seret file</p>
+                                        <p class="text-xs text-gray-500">Hanya file .CSV</p>
+                                    </div>
+                                    <input id="csv_file" name="csv_file" type="file" class="hidden" accept=".csv" required />
+                                </label>
+                            </div>
+
+                            <button type="submit" class="w-full mt-6 bg-amber-400 text-slate-900 font-bold py-3 px-6 rounded-lg hover:bg-amber-500 transition duration-300 shadow-md transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-opacity-50">
+                                Proses & Simpan
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <p class="mt-2 text-xs text-gray-500">Pastikan file CSV tidak memiliki header dan urutan kolom sudah benar.</p>
-        </form>
-    </div>
 
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-3xl font-bold text-gray-800">Dataset Properti</h1>
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
+                    <div class="p-6 flex justify-between items-center">
+                        <h2 class="text-xl font-semibold text-sky-800">📄 Data Tersimpan</h2>
+                        <?php if (!empty($datasets)) : // Tampilkan tombol hanya jika ada data 
+                        ?>
+                            <a href="<?= base_url('dataset/hapusSemua') ?>"
+                                onclick="return confirm('Apakah Anda yakin ingin menghapus seluruh data? Aksi ini tidak dapat dibatalkan.')"
+                                class="flex items-center justify-center text-sm font-bold text-white 
+          bg-red-600 hover:bg-red-700 
+          py-2 px-4 rounded-lg shadow-md hover:shadow-lg 
+          transition-all duration-300 transform hover:scale-105">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                                Hapus Semua
+                            </a>
+                        <?php endif; ?>
+                    </div>
 
-        <form action="<?= site_url('dataset/hapus-semua') ?>" method="post" onsubmit="return confirm('Apakah Anda yakin ingin menghapus seluruh dataset? Tindakan ini tidak dapat diurungkan.');">
-            <?= csrf_field() ?>
-            <button type="submit" class="px-5 py-2.5 bg-green-600 text-white font-semibold rounded-lg hover:bg-red-600 transition duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-0.5">
-                Hapus Dataset
-            </button>
-        </form>
-        </form>
-    </div>
-    <div class="bg-white shadow-xl rounded-xl overflow-x-auto border border-gray-200">
-        <table class="min-w-full leading-normal">
-            <thead>
-                <tr class="bg-green-600 text-white uppercase text-sm font-semibold">
-                    <th class="py-3 px-6 text-left">No.</th>
-                    <th class="py-3 px-6 text-left">Nama Properti</th>
-                    <th class="py-3 px-6 text-left">Atribut / Kriteria</th>
-                </tr>
-            </thead>
-            <tbody class="text-gray-700">
-                <?php if (empty($properti)): ?>
-                    <tr>
-                        <td colspan="3" class="text-center py-10 text-gray-500">
-                            Data tidak ditemukan. Silakan import dataset terlebih dahulu.
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($properti as $key => $p) : ?>
-                        <tr class="border-b border-gray-200 hover:bg-green-50 transition">
-                            <td class="py-4 px-6 text-left whitespace-nowrap"><?= $key + 1 ?></td>
-                            <td class="py-4 px-6 text-left font-medium text-gray-800"><?= esc($p['nama_properti']) ?></td>
-                            <td class="py-4 px-6 text-left text-sm"><?= esc($p['kriteria_list']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-gray-500">
+                            <thead class="text-xs text-white uppercase bg-sky-500">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Waktu Pengisian</th>
+                                    <th scope="col" class="px-6 py-3">Durasi (Jam)</th>
+                                    <th scope="col" class="px-6 py-3">Tingkat Pengisian (kWh)</th>
+                                    <th scope="col" class="px-6 py-3">Lokasi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <?php if (empty($datasets)) : ?>
+                                    <tr>
+                                        <td colspan="4" class="text-center py-12 text-gray-500">
+                                            Data masih kosong. Silakan import dari form di samping.
+                                        </td>
+                                    </tr>
+                                <?php else : ?>
+                                    <?php foreach ($datasets as $data) : ?>
+                                        <tr class="hover:bg-sky-50 transition">
+                                            <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
+                                                <?= date('d M Y, H:i', strtotime($data['waktu_pengisian'])); ?>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <?= $data['durasi_pengisian']; ?>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <?= $data['tingkat_pengisian']; ?>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <span class="px-3 py-1 text-xs font-semibold text-amber-800 bg-amber-100 rounded-full">
+                                                    <?= $data['lokasi_pengisian']; ?>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
     </div>
 </div>
-
-<script>
-    // Ambil elemen input file asli
-    const realFileUpload = document.getElementById('dataset_csv');
-    // Ambil tombol custom
-    const customFileUploadButton = document.getElementById('custom_file_upload');
-    // Ambil elemen untuk menampilkan nama file
-    const fileNameDisplay = document.getElementById('file_name_display');
-
-    // Ketika tombol custom diklik, picu klik pada input file asli
-    customFileUploadButton.addEventListener('click', function() {
-        realFileUpload.click();
-    });
-
-    // Ketika input file asli berubah (file dipilih), update teks display
-    realFileUpload.addEventListener('change', function() {
-        if (realFileUpload.files.length > 0) {
-            fileNameDisplay.textContent = realFileUpload.files[0].name;
-        } else {
-            fileNameDisplay.textContent = 'Tidak ada file dipilih';
-        }
-    });
-</script>
 
 <?= $this->endSection(); ?>
